@@ -3,11 +3,6 @@ id: "{adr_id}"
 title: "{title}"
 status: proposed
 date: "{date}"
-prd:
-  file: "{prd_file}"
-  features:
-    - id: "{feature_id}"
-      name: "{feature_name}"
 decision_makers: []
 ---
 
@@ -15,7 +10,7 @@ decision_makers: []
 
 ## Context and Problem Statement
 
-{Summarize the PRD context and the feature scope this decision affects.}
+{What architectural decision is needed and why? Focus on the problem, not the solution.}
 
 ## Decision Drivers
 
@@ -34,8 +29,9 @@ Chosen option: "{option}", because {justification}.
 ## Consequences
 
 - Good, because {positive consequence}
-- Bad, because {trade-off}
+- Bad, because {trade-off accepted}
 
 ## Confirmation
 
-- {How to verify the decision is implemented correctly}
+- {What signals would indicate this decision is wrong? (rollback criteria)}
+- {What invariants must hold for this decision to remain valid?}

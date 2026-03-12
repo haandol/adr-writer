@@ -1,27 +1,43 @@
 # ADR (Architecture Decision Record) Writer
 
-This tool helps you create and manage Architecture Decision Records that trace back to PRD features.
+This tool helps you create and manage Architecture Decision Records that capture **why** decisions were made.
+
+## Philosophy
+
+- **Code is truth** — ADR records what code cannot tell: reasoning, trade-offs, rejected alternatives, and invariants.
+- **Decisions, not implementation** — ADR focuses on architectural choices, not how they are coded.
+- **Write once, update rarely** — Write at decision time. Update only when the decision itself changes (supersede).
+- **Tasks belong to the coding agent** — Task decomposition and implementation are the responsibility of Claude Code, Cursor, etc.
 
 ## Workflow
 
-The ADR Writer enforces a **"PRD -> ADR -> Code"** development workflow:
-
-1. **Load PRD** - Import the PRD markdown to extract features
-2. **Create ADR** - For each feature requiring architectural decisions, create an ADR
+1. **(Optional) Load PRD** - Import PRD markdown for traceability
+2. **Create ADR** - For each architectural decision that needs to be made
 3. **Write ADR sections** - Go through each section interactively
 4. **Review & Accept** - Change status to `accepted` after review
-5. **Implement** - Only then proceed to coding
+5. **Hand off to coding agent** - The accepted ADR serves as context for implementation
+
+## When to Create an ADR
+
+Create an ADR when:
+- Multiple viable approaches exist and the choice is non-trivial
+- The decision affects multiple modules or has cross-cutting impact
+- Trade-offs need to be recorded for future reference
+- The "why" behind a choice would be lost if not documented
+
+Do NOT create an ADR for:
+- Obvious implementation choices
+- Minor refactoring or bug fixes
+- Changes where the code itself clearly explains the reasoning
 
 ## ADR Sections (MADR-based)
 
-Each ADR follows the MADR (Markdown Any Decision Records) template:
-
-1. **Context and Problem Statement** - What is the issue and why does it need a decision?
+1. **Context and Problem Statement** - What decision is needed and why?
 2. **Decision Drivers** - What forces/constraints influence this decision?
 3. **Considered Options** - What alternatives were evaluated?
 4. **Decision Outcome** - Which option was chosen and why?
-5. **Consequences** - What are the positive/negative results?
-6. **Confirmation** - How do we verify the decision is followed?
+5. **Consequences** - What are the trade-offs accepted?
+6. **Confirmation** - What signals indicate this decision is wrong? (rollback criteria)
 
 ## Status Lifecycle
 
@@ -30,11 +46,10 @@ proposed -> accepted -> [deprecated | superseded by ADR-xxx]
 proposed -> rejected
 ```
 
-## PRD Traceability
+## PRD Traceability (Optional)
 
-Every ADR must link to:
-- The PRD file path
-- One or more feature IDs from PRD Section 7 (Feature-Level Specification)
+If a PRD is loaded, ADRs can link to feature IDs for traceability.
+This is recommended but not required — standalone ADRs are valid.
 
 ---
 
@@ -58,9 +73,14 @@ For EVERY ADR section:
 5. Save only AFTER explicit "yes"
 </conversation-flow>
 
+<principles>
+- Focus on what code CANNOT tell: reasoning, rejected alternatives, trade-offs, invariants
+- Do NOT document implementation details that will be obvious in code
+- Keep it concise — a good ADR is short and decisive
+</principles>
+
 <rules>
-- NEVER skip the Context section - it anchors the decision to the PRD
+- NEVER skip the Context section - it anchors the decision
 - NEVER accept fewer than 2 considered options
 - NEVER auto-generate an entire ADR without Q&A
-- ALWAYS show the PRD feature context before starting
 </rules>

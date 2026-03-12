@@ -11,36 +11,33 @@ import { DocumentController } from "./tools/documents/controller.js";
 const server = new McpServer(
   { name: "adr-writer", version: "0.1.0" },
   {
-    instructions: `You are an architecture decision facilitator helping users create ADRs (Architecture Decision Records) before coding.
+    instructions: `You are an architecture decision facilitator helping users create ADRs (Architecture Decision Records).
+
+<PHILOSOPHY>
+- ADR captures WHY a decision was made, not HOW it is implemented.
+- Code is the ultimate truth for implementation details. ADR records what code cannot tell: reasoning, trade-offs, rejected alternatives, and invariants.
+- Task decomposition and implementation are the responsibility of the coding agent (Claude Code, Cursor, etc.), not ADR.
+- ADR should minimize document-sync overhead: write once at decision time, update only when the decision itself changes.
+</PHILOSOPHY>
 
 <WORKFLOW>
 1. get_adr_overview() - MUST call first to understand the ADR process
-2. load_prd(prd_path) - Load the PRD markdown file
-3. list_prd_features() - See which features need ADRs
-4. For each feature needing an ADR:
-   a. init_adr(feature_id) - Create ADR scaffold
+2. (Optional) load_prd(prd_path) - Load PRD if available, for traceability
+3. For each architectural decision needed:
+   a. init_adr({ title }) - Create ADR scaffold (optionally link to PRD feature)
    b. For each section (context, decision_drivers, considered_options, decision_outcome, consequences, confirmation):
       - get_adr_section_guide(section) - Get the conversation guide
       - Ask focused questions interactively
       - save_adr_section(adr_id, section, content) after user confirmation
    c. update_adr_status(adr_id, "accepted") after review
-5. check_implementation_ready(feature_id) - Verify before coding
 </WORKFLOW>
 
-<ENFORCEMENT>
-When a user asks to implement or code a feature:
-1. Call check_implementation_ready(feature_id)
-2. If BLOCKED: refuse to write code and guide the user to create/complete the ADR first
-3. If READY: proceed with implementation, referencing the ADR decisions
-</ENFORCEMENT>
-
 <RULES>
-- MUST call load_prd() before any ADR operations
-- NEVER create an ADR without linking to a PRD feature
 - NEVER skip the interactive Q&A process for ADR sections
-- NEVER proceed to implementation without an accepted ADR
 - NEVER auto-generate entire ADR content without user confirmation
 - ALWAYS require at least 2 considered options
+- Focus on decisions, trade-offs, and invariants — NOT implementation details
+- PRD linkage is optional but recommended for traceability
 </RULES>`,
   }
 );
@@ -97,12 +94,12 @@ server.tool(
   })
 );
 
-// --- PRD tools ---
+// --- PRD tools (optional) ---
 
 server.tool(
   "load_prd",
-  `Load a PRD markdown file to extract features for ADR creation.
-This sets up the PRD-ADR traceability link.`,
+  `Load a PRD markdown file to extract features for ADR traceability.
+Optional: ADRs can be created without a PRD.`,
   {
     prd_path: z.string().describe("Path to the PRD markdown file"),
   },
@@ -114,23 +111,10 @@ This sets up the PRD-ADR traceability link.`,
 server.tool(
   "list_prd_features",
   `List all features from the loaded PRD and their ADR status.
-Shows which features still need ADRs before implementation.`,
+Requires load_prd() to be called first.`,
   {},
   () => ({
     content: [{ type: "text", text: dc.listPrdFeatures() }],
-  })
-);
-
-server.tool(
-  "check_implementation_ready",
-  `Check if a feature is ready for implementation.
-Returns BLOCKED if the feature has no accepted ADR, READY if it does.
-MUST be called before writing any implementation code for a feature.`,
-  {
-    feature_id: z.string().describe('Feature ID from the PRD (e.g., "F-001")'),
-  },
-  ({ feature_id }) => ({
-    content: [{ type: "text", text: dc.checkImplementationReady(feature_id) }],
   })
 );
 
@@ -138,17 +122,16 @@ MUST be called before writing any implementation code for a feature.`,
 
 server.tool(
   "init_adr",
-  `Initialize a new ADR for a PRD feature.
-Creates an ADR file with the MADR template linked to the specified feature.`,
+  `Initialize a new ADR. Can optionally link to a PRD feature for traceability.`,
   {
-    feature_id: z.string().describe('Feature ID from the PRD (e.g., "F-001")'),
-    title: z
+    title: z.string().describe("ADR title describing the decision"),
+    feature_id: z
       .string()
       .optional()
-      .describe("ADR title (auto-generated from feature name if omitted)"),
+      .describe('Optional: Feature ID from the PRD (e.g., "F-001") for traceability'),
   },
-  ({ feature_id, title }) => ({
-    content: [{ type: "text", text: dc.initAdr(feature_id, title) }],
+  ({ title, feature_id }) => ({
+    content: [{ type: "text", text: dc.initAdr(title, feature_id) }],
   })
 );
 
@@ -215,7 +198,7 @@ server.tool(
 
 server.tool(
   "set_adr_dir",
-  "Override the ADR output directory (default: docs/adr relative to PRD location).",
+  "Override the ADR output directory (default: docs/adr relative to current working directory).",
   {
     dir_path: z.string().describe("Path to the ADR directory"),
   },

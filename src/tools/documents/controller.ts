@@ -15,12 +15,8 @@ export class DocumentController {
     return this.service.listPrdFeatures();
   }
 
-  checkImplementationReady(featureId: string): string {
-    return this.service.checkImplementationReady(featureId);
-  }
-
-  initAdr(featureId: string, title?: string): string {
-    return this.service.initAdr(featureId, title);
+  initAdr(title: string, featureId?: string): string {
+    return this.service.initAdr(title, featureId);
   }
 
   saveAdrSection(adrId: string, section: string, content: string): string {

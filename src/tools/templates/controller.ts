@@ -4,16 +4,7 @@ export class TemplateController {
   constructor(private service: TemplateService) {}
 
   getOverview(): string {
-    return (
-      this.service.getOverview() +
-      `
-
----
-## Next Step
-
-**REQUIRED**: Call \`load_prd(prd_path)\` to import a PRD, then \`list_prd_features()\` to see features that need ADRs.
-Do NOT write any ADR without first understanding the PRD context.`
-    );
+    return this.service.getOverview();
   }
 
   getTemplate(): string {

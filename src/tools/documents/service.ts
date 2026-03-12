@@ -9,7 +9,7 @@ interface AdrFrontmatter {
   title: string;
   status: AdrStatus;
   date: string;
-  prd: {
+  prd?: {
     file: string;
     features: { id: string; name: string }[];
   };
@@ -45,7 +45,7 @@ export class DocumentService {
     return path.resolve(this.outputDir, p);
   }
 
-  // --- PRD Loading ---
+  // --- PRD Loading (optional) ---
 
   loadPrd(prdPath: string): string {
     const filepath = this.expandPath(prdPath);
@@ -55,11 +55,13 @@ export class DocumentService {
     this.prdPath = filepath;
 
     // Default ADR dir to docs/adr relative to PRD location
-    const prdDir = path.dirname(filepath);
-    const projectRoot = prdDir.endsWith(path.join("docs", "prd"))
-      ? path.resolve(prdDir, "../..")
-      : prdDir;
-    this.adrDir = path.join(projectRoot, "docs", "adr");
+    if (!this.adrDir) {
+      const prdDir = path.dirname(filepath);
+      const projectRoot = prdDir.endsWith(path.join("docs", "prd"))
+        ? path.resolve(prdDir, "../..")
+        : prdDir;
+      this.adrDir = path.join(projectRoot, "docs", "adr");
+    }
 
     const features = this.extractFeatures();
     const featureCount = features.length;
@@ -71,7 +73,7 @@ Features found: ${featureCount}
 ${features.map((f) => `- ${f.id}: ${f.name}`).join("\n")}
 
 ---
-Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_adr(feature_id)\` to start writing.`;
+Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_adr({ title })\` to start writing.`;
   }
 
   private extractFeatures(): { id: string; name: string }[] {
@@ -79,8 +81,6 @@ Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_ad
 
     const features: { id: string; name: string }[] = [];
 
-    // Match patterns like "### 7.1. Feature Name" or "### F1 Feature Name" or "### 7.x. Feature Name"
-    // Also match "## F-001 Feature Name" style
     const patterns = [
       /^###?\s+(?:7\.)?(\d+)\.?\s+(.+?)(?:\s*v\d+)?$/gm,
       /^###?\s+(F-?\d+)\s+(.+?)(?:\s*v\d+)?$/gm,
@@ -91,7 +91,6 @@ Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_ad
       while ((m = re.exec(this.prdContent)) !== null) {
         const rawId = m[1].trim();
         const name = m[2].trim();
-        // Normalize to F-xxx format
         const id = rawId.startsWith("F") ? rawId : `F-${rawId.padStart(3, "0")}`;
         if (!features.some((f) => f.id === id)) {
           features.push({ id, name });
@@ -109,10 +108,15 @@ Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_ad
     return `ADR directory set to: ${this.adrDir}`;
   }
 
-  private ensureAdrDir(): string | null {
-    if (!this.adrDir) return "No ADR directory set. Call load_prd() or set_adr_dir() first.";
-    fs.mkdirSync(this.adrDir, { recursive: true });
-    return null;
+  private getAdrDir(): string {
+    if (!this.adrDir) {
+      this.adrDir = path.join(this.outputDir, "docs", "adr");
+    }
+    return this.adrDir;
+  }
+
+  private ensureAdrDir(): void {
+    fs.mkdirSync(this.getAdrDir(), { recursive: true });
   }
 
   // --- Feature / ADR Status ---
@@ -128,7 +132,7 @@ Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_ad
     const adrs = this.loadAllAdrs();
     const result: PrdFeature[] = features.map((f) => {
       const adr = adrs.find((a) =>
-        a.frontmatter.prd.features.some((af) => af.id === f.id)
+        a.frontmatter.prd?.features.some((af) => af.id === f.id)
       );
       return {
         ...f,
@@ -150,101 +154,80 @@ Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_ad
 
     const pending = result.filter((f) => !f.hasAdr);
     if (pending.length > 0) {
-      lines.push(`\n---\n${pending.length} feature(s) without ADR. Call \`init_adr(feature_id)\` to create one.`);
+      lines.push(`\n---\n${pending.length} feature(s) without ADR. Not all features require an ADR — only create one when an architectural decision is needed.`);
     } else {
       const notAccepted = result.filter((f) => f.adrStatus !== "accepted");
       if (notAccepted.length > 0) {
         lines.push(`\n---\nAll features have ADRs, but ${notAccepted.length} are not yet accepted.`);
       } else {
-        lines.push("\n---\nAll features have accepted ADRs. Ready to implement.");
+        lines.push("\n---\nAll features have accepted ADRs.");
       }
     }
 
     return lines.join("\n");
   }
 
-  checkImplementationReady(featureId: string): string {
-    if (!this.prdContent) return "No PRD loaded. Call load_prd() first.";
-
-    const features = this.extractFeatures();
-    const feature = features.find((f) => f.id === featureId);
-    if (!feature) return `Feature ${featureId} not found in PRD.`;
-
-    const adrs = this.loadAllAdrs();
-    const adr = adrs.find((a) =>
-      a.frontmatter.prd.features.some((af) => af.id === featureId)
-    );
-
-    if (!adr) {
-      return `BLOCKED: Feature ${featureId} (${feature.name}) has no ADR.
-You MUST create an ADR before implementing this feature.
-Call \`init_adr("${featureId}")\` to start.`;
-    }
-
-    if (adr.frontmatter.status !== "accepted") {
-      return `BLOCKED: ADR ${adr.frontmatter.id} for feature ${featureId} (${feature.name}) has status "${adr.frontmatter.status}".
-The ADR must be "accepted" before implementation can begin.
-Call \`read_adr("${adr.frontmatter.id}")\` to review it.`;
-    }
-
-    return `READY: Feature ${featureId} (${feature.name}) has an accepted ADR (${adr.frontmatter.id}).
-Implementation can proceed.
-
-ADR Summary:
-- Title: ${adr.frontmatter.title}
-- Decision: ${adr.sections["decision_outcome"] || "See ADR"}
-- Key consequences: ${adr.sections["consequences"] || "See ADR"}`;
-  }
-
   // --- ADR CRUD ---
 
-  initAdr(featureId: string, title?: string): string {
-    if (!this.prdContent) return "No PRD loaded. Call load_prd() first.";
+  initAdr(title: string, featureId?: string): string {
+    this.ensureAdrDir();
 
-    const err = this.ensureAdrDir();
-    if (err) return err;
+    // If feature_id provided, resolve from PRD
+    let feature: { id: string; name: string } | undefined;
+    if (featureId) {
+      if (!this.prdContent) {
+        return `Feature ID "${featureId}" provided but no PRD loaded. Call load_prd() first, or omit feature_id to create a standalone ADR.`;
+      }
+      const features = this.extractFeatures();
+      feature = features.find((f) => f.id === featureId);
+      if (!feature) return `Feature ${featureId} not found in PRD.`;
 
-    const features = this.extractFeatures();
-    const feature = features.find((f) => f.id === featureId);
-    if (!feature) return `Feature ${featureId} not found in PRD.`;
-
-    // Check if ADR already exists
-    const existing = this.loadAllAdrs().find((a) =>
-      a.frontmatter.prd.features.some((af) => af.id === featureId)
-    );
-    if (existing) {
-      return `ADR already exists for feature ${featureId}: ${existing.frontmatter.id} (${existing.filePath})
+      // Check if ADR already exists for this feature
+      const existing = this.loadAllAdrs().find((a) =>
+        a.frontmatter.prd?.features.some((af) => af.id === featureId)
+      );
+      if (existing) {
+        return `ADR already exists for feature ${featureId}: ${existing.frontmatter.id} (${existing.filePath})
 Call \`read_adr("${existing.frontmatter.id}")\` to view it.`;
+      }
     }
 
     // Generate ADR ID
     const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-    const slug = (title || feature.name)
+    const slug = title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
     const adrId = `ADR-${date}-${slug}`;
     const filename = `${adrId}.md`;
-    const filepath = path.join(this.adrDir!, filename);
+    const filepath = path.join(this.getAdrDir(), filename);
 
-    const adrTitle = title || `Decision for ${feature.name}`;
-    const content = this.buildAdrMarkdown({
+    const frontmatter: AdrFrontmatter = {
       id: adrId,
-      title: adrTitle,
+      title,
       status: ADR_STATUS.PROPOSED,
       date: new Date().toISOString().slice(0, 10),
-      prd: {
+      decision_makers: [],
+    };
+
+    // Add PRD link only if feature provided
+    if (feature) {
+      frontmatter.prd = {
         file: this.prdPath || "",
         features: [{ id: feature.id, name: feature.name }],
-      },
-      decision_makers: [],
-    }, {});
+      };
+    }
 
+    const content = this.buildAdrMarkdown(frontmatter, {});
     fs.writeFileSync(filepath, content, "utf-8");
+
+    const featureInfo = feature
+      ? `\n- Feature: ${feature.id} (${feature.name})`
+      : "";
 
     return `Created ADR: ${filepath}
 - ID: ${adrId}
-- Feature: ${featureId} (${feature.name})
+- Title: ${title}${featureInfo}
 - Status: proposed
 
 ---
@@ -306,16 +289,16 @@ ${content}
   }
 
   listAdrs(): string {
-    const err = this.ensureAdrDir();
-    if (err) return err;
+    this.ensureAdrDir();
 
     const adrs = this.loadAllAdrs();
-    if (adrs.length === 0) return "No ADRs found. Call `init_adr(feature_id)` to create one.";
+    if (adrs.length === 0) return "No ADRs found. Call `init_adr({ title })` to create one.";
 
     const lines = ["# ADR List\n"];
     for (const adr of adrs) {
-      const features = adr.frontmatter.prd.features.map((f) => f.id).join(", ");
-      lines.push(`- **${adr.frontmatter.id}**: ${adr.frontmatter.title} [${adr.frontmatter.status}] (features: ${features})`);
+      const features = adr.frontmatter.prd?.features.map((f) => f.id).join(", ");
+      const featureInfo = features ? ` (features: ${features})` : "";
+      lines.push(`- **${adr.frontmatter.id}**: ${adr.frontmatter.title} [${adr.frontmatter.status}]${featureInfo}`);
     }
     return lines.join("\n");
   }
@@ -323,12 +306,12 @@ ${content}
   // --- Internal Helpers ---
 
   private loadAdr(adrId: string): AdrDocument | null {
-    if (!this.adrDir) return null;
-    if (!fs.existsSync(this.adrDir)) return null;
+    const dir = this.getAdrDir();
+    if (!fs.existsSync(dir)) return null;
 
-    const files = fs.readdirSync(this.adrDir).filter((f) => f.endsWith(".md") && f !== "index.md");
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "index.md");
     for (const file of files) {
-      const filepath = path.join(this.adrDir, file);
+      const filepath = path.join(dir, file);
       const content = fs.readFileSync(filepath, "utf-8");
       const parsed = this.parseAdr(content, filepath);
       if (parsed && parsed.frontmatter.id === adrId) return parsed;
@@ -337,13 +320,14 @@ ${content}
   }
 
   private loadAllAdrs(): AdrDocument[] {
-    if (!this.adrDir || !fs.existsSync(this.adrDir)) return [];
+    const dir = this.getAdrDir();
+    if (!fs.existsSync(dir)) return [];
 
     return fs
-      .readdirSync(this.adrDir)
+      .readdirSync(dir)
       .filter((f) => f.endsWith(".md") && f !== "index.md")
       .map((f) => {
-        const filepath = path.join(this.adrDir!, f);
+        const filepath = path.join(dir, f);
         return this.parseAdr(fs.readFileSync(filepath, "utf-8"), filepath);
       })
       .filter((a): a is AdrDocument => a !== null);
@@ -371,14 +355,22 @@ ${content}
     const id = get("id");
     if (!id) return null;
 
-    // Parse features list
-    const features: { id: string; name: string }[] = [];
+    // Parse features list (optional)
+    let prd: AdrFrontmatter["prd"];
     const featuresBlock = raw.match(/features:\n((?:\s+-[\s\S]*?)*)(?=\n\w|$)/);
     if (featuresBlock) {
+      const features: { id: string; name: string }[] = [];
       const featureRe = /id:\s*"?([^"\n]*)"?\s*\n\s*name:\s*"?([^"\n]*)"?/g;
       let fm: RegExpExecArray | null;
       while ((fm = featureRe.exec(featuresBlock[1])) !== null) {
         features.push({ id: fm[1].trim(), name: fm[2].trim() });
+      }
+      const prdFile = get("file") || (() => {
+        const m = raw.match(/file:\s*"?([^"\n]*)"?/m);
+        return m ? m[1].trim() : "";
+      })();
+      if (features.length > 0 || prdFile) {
+        prd = { file: prdFile, features };
       }
     }
 
@@ -393,13 +385,7 @@ ${content}
       title: get("title"),
       status: (get("status") || "proposed") as AdrStatus,
       date: get("date"),
-      prd: {
-        file: get("file") || (() => {
-          const m = raw.match(/file:\s*"?([^"\n]*)"?/m);
-          return m ? m[1].trim() : "";
-        })(),
-        features,
-      },
+      prd,
       decision_makers,
     };
   }
@@ -411,11 +397,9 @@ ${content}
       sectionMap[title.toLowerCase()] = key;
     }
 
-    // Split by ## headings
     const parts = body.split(/^## /m).filter(Boolean);
     for (const part of parts) {
       const firstLine = part.split("\n")[0].trim();
-      // Skip the title heading (# ...)
       if (firstLine.startsWith("#")) continue;
 
       const heading = firstLine.toLowerCase();
@@ -435,10 +419,6 @@ ${content}
   }
 
   private buildAdrMarkdown(fm: AdrFrontmatter, sections: Record<string, string>): string {
-    const featuresYaml = fm.prd.features
-      .map((f) => `    - id: "${f.id}"\n      name: "${f.name}"`)
-      .join("\n");
-
     const dmYaml = fm.decision_makers.length > 0
       ? `[${fm.decision_makers.map((d) => `"${d}"`).join(", ")}]`
       : "[]";
@@ -449,16 +429,24 @@ ${content}
       `title: "${fm.title}"`,
       `status: ${fm.status}`,
       `date: "${fm.date}"`,
-      `prd:`,
-      `  file: "${fm.prd.file}"`,
-      `  features:`,
-      featuresYaml,
-      `decision_makers: ${dmYaml}`,
-      "---",
-      "",
-      `# ${fm.title}`,
-      "",
     ];
+
+    // Only include PRD block if present
+    if (fm.prd) {
+      const featuresYaml = fm.prd.features
+        .map((f) => `    - id: "${f.id}"\n      name: "${f.name}"`)
+        .join("\n");
+      lines.push(`prd:`);
+      lines.push(`  file: "${fm.prd.file}"`);
+      lines.push(`  features:`);
+      lines.push(featuresYaml);
+    }
+
+    lines.push(`decision_makers: ${dmYaml}`);
+    lines.push("---");
+    lines.push("");
+    lines.push(`# ${fm.title}`);
+    lines.push("");
 
     for (const [key, title] of Object.entries(ADR_SECTION_TITLES)) {
       lines.push(`## ${title}`);
