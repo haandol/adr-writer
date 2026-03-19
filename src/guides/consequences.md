@@ -1,6 +1,7 @@
 # Guide: Consequences
 
 ## Purpose
+
 Honestly document the trade-offs accepted. This helps future readers understand what was gained and what was knowingly sacrificed.
 
 ## Questions to Ask

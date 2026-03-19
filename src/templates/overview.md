@@ -20,12 +20,14 @@ This tool helps you create and manage Architecture Decision Records that capture
 ## When to Create an ADR
 
 Create an ADR when:
+
 - Multiple viable approaches exist and the choice is non-trivial
 - The decision affects multiple modules or has cross-cutting impact
 - Trade-offs need to be recorded for future reference
 - The "why" behind a choice would be lost if not documented
 
 Do NOT create an ADR for:
+
 - Obvious implementation choices
 - Minor refactoring or bug fixes
 - Changes where the code itself clearly explains the reasoning

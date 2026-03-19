@@ -39,7 +39,7 @@ const server = new McpServer(
 - Focus on decisions, trade-offs, and invariants — NOT implementation details
 - PRD linkage is optional but recommended for traceability
 </RULES>`,
-  }
+  },
 );
 
 const tc = new TemplateController(new TemplateService());
@@ -53,17 +53,12 @@ server.tool(
   {},
   () => ({
     content: [{ type: "text", text: tc.getOverview() }],
-  })
+  }),
 );
 
-server.tool(
-  "get_adr_template",
-  "Get the ADR markdown template (MADR-based).",
-  {},
-  () => ({
-    content: [{ type: "text", text: tc.getTemplate() }],
-  })
-);
+server.tool("get_adr_template", "Get the ADR markdown template (MADR-based).", {}, () => ({
+  content: [{ type: "text", text: tc.getTemplate() }],
+}));
 
 server.tool(
   "get_adr_section_guide",
@@ -82,17 +77,12 @@ server.tool(
   },
   ({ section }) => ({
     content: [{ type: "text", text: tc.getSectionGuide(section) }],
-  })
+  }),
 );
 
-server.tool(
-  "list_adr_sections",
-  "List all ADR sections with their titles.",
-  {},
-  () => ({
-    content: [{ type: "text", text: JSON.stringify(tc.listSections()) }],
-  })
-);
+server.tool("list_adr_sections", "List all ADR sections with their titles.", {}, () => ({
+  content: [{ type: "text", text: JSON.stringify(tc.listSections()) }],
+}));
 
 // --- PRD tools (optional) ---
 
@@ -105,7 +95,7 @@ Optional: ADRs can be created without a PRD.`,
   },
   ({ prd_path }) => ({
     content: [{ type: "text", text: dc.loadPrd(prd_path) }],
-  })
+  }),
 );
 
 server.tool(
@@ -115,7 +105,7 @@ Requires load_prd() to be called first.`,
   {},
   () => ({
     content: [{ type: "text", text: dc.listPrdFeatures() }],
-  })
+  }),
 );
 
 // --- ADR CRUD tools ---
@@ -132,7 +122,7 @@ server.tool(
   },
   ({ title, feature_id }) => ({
     content: [{ type: "text", text: dc.initAdr(title, feature_id) }],
-  })
+  }),
 );
 
 server.tool(
@@ -158,7 +148,7 @@ BEFORE CALLING THIS TOOL:
   },
   ({ adr_id, section, content }) => ({
     content: [{ type: "text", text: dc.saveAdrSection(adr_id, section, content) }],
-  })
+  }),
 );
 
 server.tool(
@@ -169,7 +159,7 @@ server.tool(
   },
   ({ adr_id }) => ({
     content: [{ type: "text", text: dc.readAdr(adr_id) }],
-  })
+  }),
 );
 
 server.tool(
@@ -184,7 +174,7 @@ server.tool(
   },
   ({ adr_id, status }) => ({
     content: [{ type: "text", text: dc.updateAdrStatus(adr_id, status) }],
-  })
+  }),
 );
 
 server.tool(
@@ -193,7 +183,7 @@ server.tool(
   {},
   () => ({
     content: [{ type: "text", text: dc.listAdrs() }],
-  })
+  }),
 );
 
 server.tool(
@@ -204,7 +194,7 @@ server.tool(
   },
   ({ dir_path }) => ({
     content: [{ type: "text", text: dc.setAdrDir(dir_path) }],
-  })
+  }),
 );
 
 async function main() {

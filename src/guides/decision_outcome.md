@@ -1,6 +1,7 @@
 # Guide: Decision Outcome
 
 ## Purpose
+
 State which option was chosen and the primary reason why. This is the most-read section of an ADR.
 
 ## Questions to Ask

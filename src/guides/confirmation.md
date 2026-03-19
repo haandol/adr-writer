@@ -1,6 +1,7 @@
 # Guide: Confirmation
 
 ## Purpose
+
 Define the signals that would indicate this decision is wrong (rollback criteria) and the invariants that must hold for the decision to remain valid.
 
 ## Questions to Ask

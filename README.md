@@ -35,20 +35,20 @@ Add to your Claude Code MCP settings (`.claude/settings.json` or project `.mcp.j
 
 ## Available Tools
 
-| Tool | Description |
-|------|-------------|
-| `get_adr_overview` | Get the ADR workflow overview and conversation guide |
-| `get_adr_template` | Get the ADR markdown template (MADR-based) |
-| `get_adr_section_guide` | Get conversation guide for a specific ADR section |
-| `list_adr_sections` | List all ADR sections |
-| `load_prd` | Load a PRD file for feature traceability (optional) |
-| `list_prd_features` | List PRD features and their ADR status |
-| `init_adr` | Initialize a new ADR |
-| `save_adr_section` | Save content to an ADR section |
-| `read_adr` | Read the full content of an ADR |
-| `update_adr_status` | Update ADR status |
-| `list_adrs` | List all ADRs with status |
-| `set_adr_dir` | Override the ADR output directory |
+| Tool                    | Description                                          |
+| ----------------------- | ---------------------------------------------------- |
+| `get_adr_overview`      | Get the ADR workflow overview and conversation guide |
+| `get_adr_template`      | Get the ADR markdown template (MADR-based)           |
+| `get_adr_section_guide` | Get conversation guide for a specific ADR section    |
+| `list_adr_sections`     | List all ADR sections                                |
+| `load_prd`              | Load a PRD file for feature traceability (optional)  |
+| `list_prd_features`     | List PRD features and their ADR status               |
+| `init_adr`              | Initialize a new ADR                                 |
+| `save_adr_section`      | Save content to an ADR section                       |
+| `read_adr`              | Read the full content of an ADR                      |
+| `update_adr_status`     | Update ADR status                                    |
+| `list_adrs`             | List all ADRs with status                            |
+| `set_adr_dir`           | Override the ADR output directory                    |
 
 ## Workflow
 
@@ -63,8 +63,8 @@ Add to your Claude Code MCP settings (`.claude/settings.json` or project `.mcp.j
 
 ## Environment Variables
 
-| Variable | Description | Default |
-|----------|-------------|---------|
+| Variable         | Description                   | Default                   |
+| ---------------- | ----------------------------- | ------------------------- |
 | `ADR_OUTPUT_DIR` | Base directory for ADR output | Current working directory |
 
 ADRs are saved to `docs/adr/` relative to the output directory.

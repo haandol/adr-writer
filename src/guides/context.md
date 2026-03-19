@@ -1,6 +1,7 @@
 # Guide: Context and Problem Statement
 
 ## Purpose
+
 This section explains what architectural decision is needed and why. It frames the problem — not the solution.
 
 ## Questions to Ask

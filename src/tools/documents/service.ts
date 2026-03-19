@@ -131,9 +131,7 @@ Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_ad
 
     const adrs = this.loadAllAdrs();
     const result: PrdFeature[] = features.map((f) => {
-      const adr = adrs.find((a) =>
-        a.frontmatter.prd?.features.some((af) => af.id === f.id)
-      );
+      const adr = adrs.find((a) => a.frontmatter.prd?.features.some((af) => af.id === f.id));
       return {
         ...f,
         hasAdr: !!adr,
@@ -154,11 +152,15 @@ Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_ad
 
     const pending = result.filter((f) => !f.hasAdr);
     if (pending.length > 0) {
-      lines.push(`\n---\n${pending.length} feature(s) without ADR. Not all features require an ADR — only create one when an architectural decision is needed.`);
+      lines.push(
+        `\n---\n${pending.length} feature(s) without ADR. Not all features require an ADR — only create one when an architectural decision is needed.`,
+      );
     } else {
       const notAccepted = result.filter((f) => f.adrStatus !== "accepted");
       if (notAccepted.length > 0) {
-        lines.push(`\n---\nAll features have ADRs, but ${notAccepted.length} are not yet accepted.`);
+        lines.push(
+          `\n---\nAll features have ADRs, but ${notAccepted.length} are not yet accepted.`,
+        );
       } else {
         lines.push("\n---\nAll features have accepted ADRs.");
       }
@@ -184,7 +186,7 @@ Next: Call \`list_prd_features()\` to see which features need ADRs, or \`init_ad
 
       // Check if ADR already exists for this feature
       const existing = this.loadAllAdrs().find((a) =>
-        a.frontmatter.prd?.features.some((af) => af.id === featureId)
+        a.frontmatter.prd?.features.some((af) => af.id === featureId),
       );
       if (existing) {
         return `ADR already exists for feature ${featureId}: ${existing.frontmatter.id} (${existing.filePath})
@@ -221,9 +223,7 @@ Call \`read_adr("${existing.frontmatter.id}")\` to view it.`;
     const content = this.buildAdrMarkdown(frontmatter, {});
     fs.writeFileSync(filepath, content, "utf-8");
 
-    const featureInfo = feature
-      ? `\n- Feature: ${feature.id} (${feature.name})`
-      : "";
+    const featureInfo = feature ? `\n- Feature: ${feature.id} (${feature.name})` : "";
 
     return `Created ADR: ${filepath}
 - ID: ${adrId}
@@ -275,7 +275,7 @@ ${content}
     // Validate that all sections are filled before accepting
     if (status === "accepted") {
       const missing = Object.keys(ADR_SECTION_TITLES).filter(
-        (s) => !adr.sections[s] || adr.sections[s].startsWith("{")
+        (s) => !adr.sections[s] || adr.sections[s].startsWith("{"),
       );
       if (missing.length > 0) {
         return `Cannot accept ADR ${adrId}. The following sections are incomplete: ${missing.map((s) => ADR_SECTION_TITLES[s]).join(", ")}`;
@@ -298,7 +298,9 @@ ${content}
     for (const adr of adrs) {
       const features = adr.frontmatter.prd?.features.map((f) => f.id).join(", ");
       const featureInfo = features ? ` (features: ${features})` : "";
-      lines.push(`- **${adr.frontmatter.id}**: ${adr.frontmatter.title} [${adr.frontmatter.status}]${featureInfo}`);
+      lines.push(
+        `- **${adr.frontmatter.id}**: ${adr.frontmatter.title} [${adr.frontmatter.status}]${featureInfo}`,
+      );
     }
     return lines.join("\n");
   }
@@ -365,10 +367,12 @@ ${content}
       while ((fm = featureRe.exec(featuresBlock[1])) !== null) {
         features.push({ id: fm[1].trim(), name: fm[2].trim() });
       }
-      const prdFile = get("file") || (() => {
-        const m = raw.match(/file:\s*"?([^"\n]*)"?/m);
-        return m ? m[1].trim() : "";
-      })();
+      const prdFile =
+        get("file") ||
+        (() => {
+          const m = raw.match(/file:\s*"?([^"\n]*)"?/m);
+          return m ? m[1].trim() : "";
+        })();
       if (features.length > 0 || prdFile) {
         prd = { file: prdFile, features };
       }
@@ -377,7 +381,10 @@ ${content}
     // Parse decision_makers
     const dmBlock = raw.match(/decision_makers:\s*\[(.*?)\]/);
     const decision_makers = dmBlock
-      ? dmBlock[1].split(",").map((s) => s.trim().replace(/"/g, "")).filter(Boolean)
+      ? dmBlock[1]
+          .split(",")
+          .map((s) => s.trim().replace(/"/g, ""))
+          .filter(Boolean)
       : [];
 
     return {
@@ -405,11 +412,7 @@ ${content}
       const heading = firstLine.toLowerCase();
       for (const [title, key] of Object.entries(sectionMap)) {
         if (heading === title || heading.startsWith(title)) {
-          sections[key] = part
-            .split("\n")
-            .slice(1)
-            .join("\n")
-            .trim();
+          sections[key] = part.split("\n").slice(1).join("\n").trim();
           break;
         }
       }
@@ -419,9 +422,10 @@ ${content}
   }
 
   private buildAdrMarkdown(fm: AdrFrontmatter, sections: Record<string, string>): string {
-    const dmYaml = fm.decision_makers.length > 0
-      ? `[${fm.decision_makers.map((d) => `"${d}"`).join(", ")}]`
-      : "[]";
+    const dmYaml =
+      fm.decision_makers.length > 0
+        ? `[${fm.decision_makers.map((d) => `"${d}"`).join(", ")}]`
+        : "[]";
 
     const lines = [
       "---",

@@ -1,6 +1,7 @@
 # Guide: Considered Options
 
 ## Purpose
+
 Document the realistic alternatives that were evaluated. This is crucial for future readers to understand why the chosen option won and what was rejected.
 
 ## Questions to Ask
