@@ -1,15 +1,17 @@
 {
-  "name": "adr-mcp-server",
+  "name": "adr-writer",
   "version": "0.1.0",
   "description": "MCP server for Architecture Decision Records (ADR) management with PRD traceability",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "adr-mcp-server": "dist/index.js"
+    "adr-writer": "dist/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    ".claude-plugin",
+    ".mcp.json"
   ],
   "scripts": {
     "build": "tsc && cp -r src/templates dist/ && cp -r src/guides dist/",
@@ -25,10 +27,20 @@
     "prd",
     "ai",
     "llm",
-    "model-context-protocol"
+    "model-context-protocol",
+    "claude-code",
+    "claude-code-plugin"
   ],
   "license": "Apache-2.0",
   "author": "haandol",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/haandol/adr-writer.git"
+  },
+  "homepage": "https://github.com/haandol/adr-writer",
+  "bugs": {
+    "url": "https://github.com/haandol/adr-writer/issues"
+  },
   "engines": {
     "node": ">=20"
   },

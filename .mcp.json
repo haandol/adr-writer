@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "adr-writer": {
+      "command": "npx",
+      "args": ["-y", "adr-writer"]
+    }
+  }
+}
