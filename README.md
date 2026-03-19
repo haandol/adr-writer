@@ -71,4 +71,4 @@ ADRs are saved to `docs/adr/` relative to the output directory.
 
 ## License
 
-Apache-2.0
+MIT
